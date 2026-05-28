@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel阅读器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .container {
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+
+        .upload-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        input[type="file"] {
+            display: block;
+            margin: 10px 0;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #4CAF50;
+            color: white;
+            font-weight: bold;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        tr:hover {
+            background-color: #ddd;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+
+        .practice-section {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .practice-section.show {
+            display: block;
+        }
+
+        .stats {
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #f8f8f8;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .stats span {
+            margin-right: 20px;
+        }
+
+        .question {
+            margin-bottom: 20px;
+        }
+
+        .paper-name {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .sentence {
+            font-size: 18px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+
+        .blank {
+            display: inline-block;
+            min-width: 100px;
+            border-bottom: 2px solid #4CAF50;
+            text-align: center;
+            padding: 0 10px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .option {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .option:hover {
+            border-color: #4CAF50;
+            background-color: #f0f8f0;
+        }
+
+        .option.selected {
+            border-color: #2196F3;
+            background-color: #e3f2fd;
+        }
+
+        .option.correct {
+            border-color: #4CAF50;
+            background-color: #e8f5e9;
+        }
+
+        .option.incorrect {
+            border-color: #f44336;
+            background-color: #ffebee;
+        }
+
+        .result {
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .result.correct {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .result.incorrect {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .next-btn {
+            display: none;
+        }
+
+        .next-btn.show {
+            display: inline-block;
+        }
+
+        .learning-stats {
+            display: flex;
+            justify-content: space-around;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .mode-selector {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f5f5f5;
+            border-radius: 4px;
+        }
+
+        .mode-selector label {
+            margin-right: 20px;
+            cursor: pointer;
+            font-weight: normal;
+        }
+
+        .mode-selector input[type="radio"] {
+            margin-right: 5px;
+        }
+
+        </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Excel阅读器</h1>
+        
+        <div class="learning-stats" id="learningStats" style="display: none;">
+            <div class="stat-item">
+                <span class="stat-value" id="statTotal">0</span>
+                <span class="stat-label">总题数</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="statCompleted">0</span>
+                <span class="stat-label">已完成</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="statAccuracy">0%</span>
+                <span class="stat-label">正确率</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="statWrong">0</span>
+                <span class="stat-label">错题数</span>
+            </div>
+        </div>
+        
+        <div class="upload-section">
+            <label for="fileInput">选择Excel文件 (.xlsx):</label>
+            <input type="file" id="fileInput" accept=".xlsx">
+            <button onclick="readExcel()">读取文件</button>
+            
+            <div class="mode-selector" id="modeSelector" style="display: none;">
+                <strong>练习模式：</strong>
+                <label>
+                    <input type="radio" name="mode" value="sequential" checked>
+                    顺序模式
+                </label>
+                <label>
+                    <input type="radio" name="mode" value="random">
+                    随机模式
+                </label>
+            </div>
+            
+            <button onclick="startPractice()" id="startBtn" disabled>开始练习</button>
+            <div class="error" id="error"></div>
+        </div>
+
+        <div class="table-container" id="tableContainer"></div>
+
+        <div class="practice-section" id="practiceSection">
+            <div class="stats">
+                <span>题目: <span id="currentNum">0</span> / <span id="totalNum">0</span></span>
+                <span>正确: <span id="correctNum">0</span></span>
+                <span>正确率: <span id="accuracy">0</span>%</span>
+            </div>
+            
+            <div class="question">
+                <div class="paper-name" id="paperName"></div>
+                <div class="sentence" id="sentence"></div>
+            </div>
+            
+            <div class="options" id="options"></div>
+            
+            <div class="result" id="result"></div>
+            
+            <button onclick="nextQuestion()" class="next-btn" id="nextBtn">下一题</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        let excelData = [];
+        let practiceData = [];
+        let currentQuestion = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let selectedAnswer = null;
+        let answered = false;
+
+        function readExcel() {
+            const fileInput = document.getElementById('fileInput');
+            const errorDiv = document.getElementById('error');
+            const tableContainer = document.getElementById('tableContainer');
+            
+            errorDiv.innerHTML = '';
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                errorDiv.innerHTML = '请先选择一个文件';
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                    
+                    if (jsonData.length === 0) {
+                        errorDiv.innerHTML = 'Excel文件为空';
+                        return;
+                    }
+                    
+                    excelData = jsonData.map(row => ({
+                        paper: row['paper'] || row['Paper'] || row['PAPER'] || '',
+                        sentence: row['sentence'] || row['Sentence'] || row['SENTENCE'] || '',
+                        answer: row['answer'] || row['Answer'] || row['ANSWER'] || ''
+                    }));
+                
+                    displayTable(excelData);
+                    document.getElementById('startBtn').disabled = false;
+                    document.getElementById('modeSelector').style.display = 'block';
+                } catch (error) {
+                    errorDiv.innerHTML = '读取文件失败: ' + error.message;
+                }
+            };
+
+            reader.onerror = function() {
+                errorDiv.innerHTML = '文件读取失败';
+            };
+
+            reader.readAsArrayBuffer(file);
+        }
+
+        function displayTable(data) {
+            const tableContainer = document.getElementById('tableContainer');
+            
+            let html = '<table>';
+            html += '<thead><tr><th>paper</th><th>sentence</th><th>answer</th></tr></thead>';
+            html += '<tbody>';
+            
+            data.forEach(row => {
+                html += '<tr>';
+                html += '<td>' + row.paper + '</td>';
+                html += '<td>' + row.sentence + '</td>';
+                html += '<td>' + row.answer + '</td>';
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            tableContainer.innerHTML = html;
+        }
+
+        function startPractice() {
+            currentQuestion = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            selectedAnswer = null;
+            answered = false;
+            
+            const mode = document.querySelector('input[name="mode"]:checked').value;
+            practiceData = (mode === 'random' ? [...excelData].sort(() => Math.random() - 0.5) : [...excelData]);
+            practiceData = practiceData.map(item => ({ ...item, phraseA: null, phraseB: null, blankedSentence: null, correctAnswer: null, options: null }));
+            
+            document.getElementById('tableContainer').style.display = 'none';
+            document.getElementById('practiceSection').classList.add('show');
+            document.getElementById('learningStats').style.display = 'flex';
+            
+            updateStats();
+            showQuestion();
+        }
+
+        function updateStats() {
+            const answered = currentQuestion;
+            const accuracy = answered > 0 ? Math.round((correctCount / answered) * 100) : 0;
+            document.getElementById('currentNum').textContent = answered;
+            document.getElementById('totalNum').textContent = practiceData.length;
+            document.getElementById('correctNum').textContent = correctCount;
+            document.getElementById('accuracy').textContent = accuracy;
+            
+            document.getElementById('statTotal').textContent = practiceData.length;
+            document.getElementById('statCompleted').textContent = answered;
+            document.getElementById('statAccuracy').textContent = accuracy + '%';
+            document.getElementById('statWrong').textContent = wrongCount;
+        }
+
+        async function showQuestion() {
+            if (currentQuestion >= practiceData.length) {
+                showResult();
+                return;
+            }
+            
+            const question = practiceData[currentQuestion];
+            selectedAnswer = null;
+            answered = false;
+            
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('nextBtn').classList.remove('show');
+            
+            if (question.blankedSentence && question.options && question.options.length === 4) {
+                displayQuestion(question);
+                return;
+            }
+            
+            document.getElementById('paperName').textContent = '来源: ' + (question.paper || '未知');
+            document.getElementById('sentence').innerHTML = '正在分析同义替换关系，请稍候...';
+            document.getElementById('options').innerHTML = '';
+            
+            try {
+                const response = await fetch('http://localhost:3000/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sentence: question.sentence, answer: question.answer })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('API请求失败');
+                }
+                
+                const data = await response.json();
+                
+                console.log('API返回:', JSON.stringify(data, null, 2));
+                
+                question.phraseA = data.phrase_a || '';
+                question.phraseB = data.phrase_b || '';
+                question.blankedSentence = data.blanked_sentence || (data.phrase_a ? question.sentence.replace(data.phrase_a, '____') : question.sentence);
+                question.correctAnswer = data.correct_answer || question.phraseB || question.answer;
+                if (Array.isArray(data.options) && data.options.length > 0) {
+                    question.options = sanitizeOptions(data.options, question.correctAnswer);
+                } else {
+                    throw new Error('API返回数据格式异常');
+                }
+            } catch (error) {
+                question.phraseA = '';
+                question.phraseB = '';
+                question.blankedSentence = question.sentence;
+                question.correctAnswer = question.answer;
+                const others = excelData.filter(item => item.answer !== question.answer).map(item => item.answer);
+                const shuffled = others.sort(() => Math.random() - 0.5);
+                question.options = sanitizeOptions([question.answer, ...shuffled.slice(0, 3)], question.answer);
+            }
+            
+            displayQuestion(question);
+        }
+
+        function sanitizeOptions(options, correctAnswer) {
+            const fillerPool = [
+                'increased gradually', 'decreased slowly', 'remained constant',
+                'fluctuated wildly', 'expanded rapidly', 'declined steadily',
+                'improved slightly', 'dropped sharply', 'grew moderately',
+                'fell dramatically', 'rose steadily', 'stabilized eventually',
+                'narrowed significantly', 'widened considerably', 'shifted gradually',
+                'recovered quickly', 'deteriorated slowly', 'surged ahead',
+                'plummeted downward', 'soared upward'
+            ];
+
+            let cleaned = (options || [])
+                .map(o => (typeof o === 'string' ? o.trim() : ''))
+                .filter(o => o !== '');
+
+            const seen = new Set();
+            cleaned = cleaned.filter(o => {
+                const lower = o.toLowerCase();
+                if (seen.has(lower)) return false;
+                seen.add(lower);
+                return true;
+            });
+
+            if (cleaned.length > 4) {
+                cleaned = cleaned.slice(0, 4);
+            }
+
+            while (cleaned.length < 4) {
+                const fillers = fillerPool.filter(f => !seen.has(f.toLowerCase()));
+                if (fillers.length === 0) break;
+                const pick = fillers[Math.floor(Math.random() * fillers.length)];
+                cleaned.push(pick);
+                seen.add(pick.toLowerCase());
+            }
+
+            if (!cleaned.includes(correctAnswer)) {
+                cleaned.pop();
+                cleaned.push(correctAnswer);
+            }
+
+            for (let i = cleaned.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cleaned[i], cleaned[j]] = [cleaned[j], cleaned[i]];
+            }
+
+            return cleaned;
+        }
+
+        function displayQuestion(question) {
+            document.getElementById('paperName').textContent = '来源: ' + (question.paper || '未知');
+            
+            if (question.blankedSentence.includes('____')) {
+                const displaySentence = question.blankedSentence.replace(/_{2,}/g, '<span class="blank">____</span>');
+                document.getElementById('sentence').innerHTML = displaySentence;
+            } else {
+                document.getElementById('sentence').innerHTML = question.blankedSentence;
+            }
+            
+            let html = '';
+            const labels = ['A', 'B', 'C', 'D'];
+            question.options.forEach((option, index) => {
+                html += `<div class="option" onclick="selectOption(${index})">${labels[index]}. ${option}</div>`;
+            });
+            document.getElementById('options').innerHTML = html;
+        }
+
+        function selectOption(index) {
+            if (answered) return;
+            answered = true;
+            
+            const question = practiceData[currentQuestion];
+            const selected = question.options[index];
+            const correct = question.correctAnswer;
+            
+            const optionElements = document.querySelectorAll('.option');
+            optionElements.forEach((el, i) => {
+                el.style.pointerEvents = 'none';
+                if (question.options[i] === correct) {
+                    el.classList.add('correct');
+                } else if (i === index && selected !== correct) {
+                    el.classList.add('incorrect');
+                }
+            });
+            
+            if (selected === correct) {
+                correctCount++;
+                document.getElementById('result').innerHTML = '✅ 回答正确！';
+                document.getElementById('result').className = 'result correct';
+            } else {
+                wrongCount++;
+                document.getElementById('result').innerHTML = '❌ 回答错误！正确答案是: ' + correct;
+                document.getElementById('result').className = 'result incorrect';
+            }
+            
+            currentQuestion++;
+            updateStats();
+            document.getElementById('nextBtn').classList.add('show');
+        }
+
+        function nextQuestion() {
+            if (currentQuestion >= practiceData.length) {
+                showResult();
+            } else {
+                showQuestion();
+            }
+        }
+
+        function showResult() {
+            const accuracy = practiceData.length > 0 ? Math.round((correctCount / practiceData.length) * 100) : 0;
+            document.getElementById('options').innerHTML = '';
+            document.getElementById('sentence').innerHTML = '';
+            document.getElementById('paperName').innerHTML = '';
+            document.getElementById('result').innerHTML = '练习完成！\n\n总题数: ' + practiceData.length + '\n正确数: ' + correctCount + '\n正确率: ' + accuracy + '%';
+            document.getElementById('result').className = 'result ' + (accuracy >= 60 ? 'correct' : 'incorrect');
+            document.getElementById('nextBtn').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
