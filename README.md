@@ -33,3 +33,8 @@ DeepSeek API
 Excel Parser
 
 <img width="2555" height="1599" alt="屏幕截图 2026-05-27 223850" src="https://github.com/user-attachments/assets/0841ea15-b64b-444c-9931-ae5958b20440" />
+
+
+
+https://github.com/user-attachments/assets/2a01a210-f1b2-4660-845b-87007b934556
+
